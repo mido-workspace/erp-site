@@ -1,0 +1,16 @@
+{
+  "name": "MIDO ERP — نظام إدارة التجارة",
+  "short_name": "MIDO ERP",
+  "description": "نظام متكامل لإدارة المنتجات والمخازن والطلبات والمبيعات والأرباح",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7f9",
+  "theme_color": "#0f3d3e",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
