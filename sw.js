@@ -1,8 +1,8 @@
 // Offline shell for MIDO ERP. Data always comes from the API; only the shell is cached.
-// v2: navigation requests are network-first, so a redeployed index.html can never be
-// shadowed by a cached copy that points at assets which no longer exist.
-const CACHE = 'mido-erp-shell-v2';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest'];
+// v3: every URL is resolved against the worker's own scope, so the same file works at a
+// domain root and under a project subpath such as /erp-site/.
+const CACHE = 'mido-erp-shell-v3';
+const SHELL = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -20,41 +20,38 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-function isShellRequest(request, url) {
-  if (url.origin !== self.location.origin) return false;
-  if (url.pathname.startsWith('/api/')) return false;
-  // Anything that is not a hashed build asset is the shell: HTML, manifest, icons.
-  return !/\/assets\/[^/]+-[A-Za-z0-9_-]{8}\.(js|css|woff2?|png|svg)$/.test(url.pathname);
+function isBuildAsset(pathname) {
+  return /\/assets\/[^/]+-[A-Za-z0-9_-]{6,}\.(js|css|woff2?|png|svg)$/.test(pathname);
 }
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || url.pathname.startsWith('/api/')) return;
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  if (isShellRequest(event.request, url)) {
-    // Network first: always try the deployed shell, fall back to the cache offline.
+  if (isBuildAsset(url.pathname)) {
+    // Hashed assets never change: cache first.
     event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => caches.match(event.request).then((cached) => cached || caches.match('/index.html'))),
+      caches.match(event.request).then((hit) => hit || fetch(event.request).then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      })),
     );
     return;
   }
 
-  // Hashed assets never change under the same name, so cache first is safe.
+  // Everything else is the shell: network first, cache only as the offline fallback.
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {
-      if (response.ok) {
-        const copy = response.clone();
-        caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-      }
-      return response;
-    })),
+    fetch(event.request)
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request).then((hit) => hit || caches.match('./index.html'))),
   );
 });
