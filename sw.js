@@ -29,6 +29,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   if (isBuildAsset(url.pathname)) {
+    // Hashed assets never change: cache first.
     event.respondWith(
       caches.match(event.request).then((hit) => hit || fetch(event.request).then((response) => {
         if (response.ok) {
@@ -41,6 +42,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Everything else is the shell: network first, cache only as the offline fallback.
   event.respondWith(
     fetch(event.request)
       .then((response) => {
