@@ -1,6 +1,6 @@
 {
-  "name": "MIDO ERP — نظام إدارة التجارة",
-  "short_name": "MIDO ERP",
+  "name": "نظام الإدارة — إدارة التجارة",
+  "short_name": "نظام الإدارة",
   "description": "نظام متكامل لإدارة المنتجات والمخازن والطلبات والمبيعات والأرباح",
   "start_url": "./",
   "display": "standalone",
